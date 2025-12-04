@@ -13,5 +13,10 @@
     "flac-bindings": "^4.1.0",
     "music-metadata": "^8.0.1"
   },
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "@tsconfig/node22": "^22.0.5",
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3"
+  }
 }
