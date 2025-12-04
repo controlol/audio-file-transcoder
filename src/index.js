@@ -1,13 +1,12 @@
 import { chooseFolder } from"./chooseFolder.js"
-import fsPromise from "fs/promises"
-import fs from'fs'
+import fs from "node:fs/promises"
 import path from"path"
 import { parseFile } from "music-metadata"
 import WaveFile from '@chatopera/wavefile'
 import { FileDecoder, FileEncoder } from 'flac-bindings'
 
-const TRANSCODING_MAX = 5
-const SEARCHING_MAX = 20
+// const TRANSCODING_MAX = 5
+// const SEARCHING_MAX = 20
 
 let transcoded = []
 
@@ -18,7 +17,7 @@ const scanFiles = async () => {
   try {
     const dir = await chooseFolder()
 
-    let contents = await fsPromise.readdir(dir, { withFileTypes: true })
+    let contents = await fs.readdir(dir, { withFileTypes: true })
 
     contents.forEach(v => {
       readContents(v, dir)
@@ -31,14 +30,15 @@ const scanFiles = async () => {
 
 /**
  *
- * @param {fs.Dirent} file File result
+ * @param {import("node:fs").Dirent} file File result
+ * @param {string} parent
  */
 const readContents = async (file, parent) => {
   if (file.isFile()) return scanFile(file.name, parent)
 
   const absolutePath = path.join(parent, file.name)
 
-  const contents = await fsPromise.readdir(absolutePath, { withFileTypes: true })
+  const contents = await fs.readdir(absolutePath, { withFileTypes: true })
 
   contents.forEach(v => {
     // searchQueue.add(
@@ -50,6 +50,12 @@ const readContents = async (file, parent) => {
   })
 }
 
+/**
+ * Read the file metadata and downsample if required
+ * @param {string} file The file name
+ * @param {string} parent The directory containing the file
+ * @returns
+ */
 const scanFile = async (file, parent) => {
   const type = path.extname(file).substring(1).toLocaleLowerCase()
   if (
@@ -60,13 +66,14 @@ const scanFile = async (file, parent) => {
   const absolutePath = path.join(parent, file)
 
   const metadata = await parseFile(absolutePath)
+  const { bitsPerSample = 0, sampleRate = 0 } = metadata.format
 
-  if (metadata.format.sampleRate > 48000) console.log("high sample rate", absolutePath)
-  if (metadata.format.bitsPerSample > 24) console.log("high bit depth", absolutePath)
+  if (sampleRate > 48000) console.log("high sample rate", absolutePath)
+  if (bitsPerSample > 24) console.log("high bit depth", absolutePath)
 
   if (
-    metadata.format.sampleRate > 48000
-    || metadata.format.bitsPerSample > 24
+    sampleRate > 48000
+    || bitsPerSample > 24
   ) {
     if (type === "wav") transcodeWav(absolutePath, metadata.format)
     if (type === "flac") transcodeFlac(absolutePath, metadata.format)
@@ -75,46 +82,56 @@ const scanFile = async (file, parent) => {
   }
 }
 
+/**
+ * Downsample a wav file
+ * @param {string} absolutePath The full file path
+ * @param {import("music-metadata").IFormat} format The music format
+ */
 const transcodeWav = async (absolutePath, format) => {
   try {
-    const file = await fsPromise.readFile(absolutePath)
-    const { bitsPerSample, sampleRate } = format
+    const file = await fs.readFile(absolutePath)
+    const { bitsPerSample = 0, sampleRate = 0 } = format
 
     let wav = new WaveFile(file)
 
     if (bitsPerSample > 24) wav.toBitDepth("24")
     if (sampleRate > 48000) wav.toSampleRate(48000)
 
-    await fsPromise.rename(absolutePath, absolutePath + ".bak")
-    await fsPromise.writeFile(absolutePath, wav.toBuffer())
+    await fs.rename(absolutePath, absolutePath + ".bak")
+    await fs.writeFile(absolutePath, wav.toBuffer())
   } catch (err) {
     console.error(err)
   }
 }
 
-// untested
+/**
+ * Downsample a wav file
+ * untested!
+ * @param {string} absolutePath The full file path
+ * @param {import("music-metadata").IFormat} format The music format
+ */
 const transcodeFlac = async (absolutePath, format) => {
   try {
-    const { bitsPerSample, sampleRate } = format
+    const { bitsPerSample = 0, sampleRate = 0 } = format
     const newPath = absolutePath + ".bak"
-    await fsPromise.rename(newPath)
 
-    new FileDecoder({ file: newPath })
+    const flacDecoder = new FileDecoder({ file: newPath })
     .pipe(new FileEncoder({
       file: absolutePath,
       bitDepth: bitsPerSample > 24 ? 24 : undefined,
       sampleRate: sampleRate > 48000 ? 48000 : undefined
     }))
 
-    await fsPromise.rename(absolutePath + ".bak")
+    await fs.rename(absolutePath, newPath)
+    await fs.writeFile(absolutePath, flacDecoder)
   } catch (err) {
     console.error(err)
   }
 }
 
-const addToTranscodedList = absolutePath => {
+// const addToTranscodedList = absolutePath => {
 
-}
+// }
 
 scanFiles()
 
