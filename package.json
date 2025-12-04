@@ -1,0 +1,17 @@
+{
+  "name": "music-file-scanner",
+  "version": "1.0.0",
+  "description": "Scan for the sample rate in music files",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "Luc Appelman",
+  "license": "ISC",
+  "dependencies": {
+    "@chatopera/wavefile": "^11.0.2",
+    "flac-bindings": "^2.7.2",
+    "music-metadata": "^8.0.1"
+  },
+  "type": "module"
+}
