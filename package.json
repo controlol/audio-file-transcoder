@@ -10,7 +10,7 @@
   "license": "ISC",
   "dependencies": {
     "@chatopera/wavefile": "^11.0.2",
-    "flac-bindings": "^2.7.2",
+    "flac-bindings": "^4.1.0",
     "music-metadata": "^8.0.1"
   },
   "type": "module"
