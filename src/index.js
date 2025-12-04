@@ -2,7 +2,7 @@ import { chooseFolder } from"./chooseFolder.js"
 import fs from "node:fs/promises"
 import path from"path"
 import { parseFile } from "music-metadata"
-import WaveFile from '@chatopera/wavefile'
+import { WaveFile } from 'wavefile'
 import { FileDecoder, FileEncoder } from 'flac-bindings'
 
 // const TRANSCODING_MAX = 5

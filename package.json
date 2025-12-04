@@ -9,7 +9,7 @@
   "author": "Luc Appelman",
   "license": "ISC",
   "dependencies": {
-    "@chatopera/wavefile": "^11.0.2",
+    "wavefile": "^11.0.0",
     "flac-bindings": "^4.1.0",
     "music-metadata": "^11.10.3"
   },
